@@ -121,7 +121,7 @@ export default function (pi: ExtensionAPI) {
   let lastServed: { command: string; at: number } | undefined;
   let queue: Promise<unknown> = Promise.resolve();
 
-  const updateStatus = () => ctx?.ui.setStatus("pi-sudo", cached ? "sudo cached" : undefined);
+  const updateStatus = () => ctx?.ui.setStatus("pi-sudo", cached ? "sudo" : undefined);
 
   const forget = () => {
     cached = undefined;
