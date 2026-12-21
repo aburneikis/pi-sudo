@@ -1,19 +1,30 @@
 # pi-sudo
 
-Approve and authenticate `sudo` commands that the agent runs through the bash tool, from inside the pi TUI.
+Gives the agent a `sudo` tool. You approve each command and enter the password inside the pi TUI.
 
 ## How it works
 
-The bash tool spawns commands without a tty, so `sudo` cannot read a password from the terminal. When `SUDO_ASKPASS` is set and no tty is present, sudo runs that helper program instead.
+1. The agent calls `sudo` with a script and an optional timeout. The dialog shows the exact script and a masked password field. Enter approves, Esc denies.
+2. The script runs as root through the real `sudo`, in one call: one approval covers exactly what the dialog showed.
+3. The timeout and the `Elapsed` / `Took` time start once sudo has accepted the password, so they leave out the time spent waiting for you.
+4. On a timeout or Esc, or if pi dies, the script is killed. pi may not signal root processes itself, so a small root wrapper does it when pi closes its stdin.
 
-1. On session start the extension creates a private temp dir with a unix socket and a tiny askpass wrapper, and sets `SUDO_ASKPASS` and `PI_SUDO_SOCKET` in pi's environment. Every bash tool call inherits them.
-2. When `sudo` needs a password it runs `askpass.cjs`, which reads the calling sudo command line from `/proc/<ppid>/cmdline` and sends it, the prompt and the cwd to the socket.
-3. The extension shows a dialog with the exact sudo command and a masked password field. Enter approves, Esc denies.
-4. The password is returned to sudo. Nothing is written to disk, and the bash tool is not replaced or the command rewritten, so this coexists with other extensions that hook `tool_call` or bash.
+sudo's own login cache is neither used nor updated (`sudo -k`), so an approval never unlocks sudo anywhere else.
 
-The password is cached in memory for `PI_SUDO_CACHE_MINUTES` (default 15). While cached, each sudo call still shows an Approve / Deny / Forget prompt with the command. If sudo rejects a cached password and retries, the cache is dropped and the dialog asks again.
+A password that sudo accepted is kept in memory for `PI_SUDO_CACHE_MINUTES` (default 15). While it is cached, each command still shows an Approve / Deny / Forget prompt. Nothing is written to disk.
 
-Without a UI (`-p`, json mode) every sudo password request is denied.
+## sudo inside bash
+
+The bash tool is not replaced and its commands are not inspected or changed. pi-sudo sets `SUDO_ASKPASS`, in pi's own environment only, to a script that refuses and points the agent to the `sudo` tool. sudo runs it when it needs a password and has no terminal, so this also covers sudo calls inside scripts, and text that only mentions sudo is never blocked.
+
+- sudo that needs no password (`NOPASSWD`, or a login sudo still remembers) is not refused.
+- sudo only runs the script when `DISPLAY` is set. Without it (for example over ssh) sudo in bash still fails, with sudo's own error instead of the pointer to the tool. The same goes for `sudo -n`.
+- `!sudo ...` typed by you in pi is refused too. Use a normal terminal.
+- Scripts that call sudo themselves have to run completely through the `sudo` tool. Tools that refuse to run as root, such as `yay`, do not work.
+
+Without a UI (`-p`, json mode, most subagents) the `sudo` tool does not exist and sudo in bash is refused.
+
+This is a confirmation step, not a sandbox: the agent runs as your user.
 
 ## Install
 
@@ -23,6 +34,8 @@ Add to `~/.pi/agent/settings.json`:
 { "packages": ["../../Code/pi-sudo"] }
 ```
 
+Removing that line removes everything: pi-sudo changes no other files or settings. Linux only.
+
 ## Commands
 
 - `/sudo-forget` drop the cached password.
@@ -31,7 +44,10 @@ Add to `~/.pi/agent/settings.json`:
 
 - `PI_SUDO_CACHE_MINUTES` cache lifetime in minutes, `0` disables caching.
 
-## Notes
+## Tests
 
-- Linux only for command display (`/proc`). On other systems the dialog falls back to the sudo prompt text.
-- Commands that already have a sudo timestamp (for example `sudo -n`) do not need a password and do not trigger the dialog.
+```
+npm install
+npm test                  # fake sudo, no root needed
+npm run test:real-sudo    # the same tests against real sudo in a Docker container
+```

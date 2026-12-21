@@ -1,7 +1,7 @@
 {
   "name": "pi-sudo",
   "version": "1.0.0",
-  "description": "Approve and authenticate sudo commands run by the agent from inside the pi TUI",
+  "description": "A sudo tool for the agent, with approval and password entry inside the pi TUI",
   "keywords": ["pi-package"],
   "type": "module",
   "pi": {
@@ -10,5 +10,13 @@
   "peerDependencies": {
     "@earendil-works/pi-coding-agent": "*",
     "@earendil-works/pi-tui": "*"
+  },
+  "scripts": {
+    "test": "node --test tests/sudo.test.ts",
+    "test:real-sudo": "tests/real-sudo.sh"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^1.11.0",
+    "@earendil-works/pi-tui": "^1.11.0"
   }
 }
