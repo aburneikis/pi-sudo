@@ -24,17 +24,20 @@ The bash tool is not replaced and its commands are not inspected or changed. pi-
 
 Without a UI (`-p`, json mode, most subagents) the `sudo` tool does not exist and sudo in bash is refused.
 
+## Known limitations
+
 This is a confirmation step, not a sandbox: the agent runs as your user.
+
+- While a password is cached, the prompt opens with Approve already selected. If it appears while you are typing, pressing Enter approves the command. Set `PI_SUDO_CACHE_MINUTES=0` to require the password every time.
+- `sudo` is looked up through `PATH`. If a directory you can write to, such as `~/.local/bin`, comes before the real sudo, anything running as your user, including the agent, can put a fake `sudo` there and capture your password. Check with `type -a sudo`.
 
 ## Install
 
-Add to `~/.pi/agent/settings.json`:
-
-```json
-{ "packages": ["../../Code/pi-sudo"] }
+```
+pi install git:github.com/aburneikis/pi-sudo
 ```
 
-Removing that line removes everything: pi-sudo changes no other files or settings. Linux only.
+`pi remove git:github.com/aburneikis/pi-sudo` removes everything: pi-sudo changes no other files or settings. Linux only.
 
 ## Commands
 

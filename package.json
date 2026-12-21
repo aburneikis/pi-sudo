@@ -2,6 +2,8 @@
   "name": "pi-sudo",
   "version": "1.0.0",
   "description": "A sudo tool for the agent, with approval and password entry inside the pi TUI",
+  "license": "MIT",
+  "author": "Alexander Burneikis",
   "keywords": ["pi-package"],
   "type": "module",
   "pi": {
